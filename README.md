@@ -4,7 +4,8 @@ Plugin to see the status of following Lenovo battery settings in [Dux Shell](htt
 
 * conservation mode (on, off)
     * Charges only to 60-80 % to preserve battery health
-    * Scale battery level to conservation limit while conservation mode is on, sets the DMS charge limit to the configured conservation limit ```Requires "Scale battery level to charge limit" enabled in DMS Battery settings. Off by default, because it overwrites the DMS charge limit.```
+    * Scale battery level to conservation limit while conservation mode is on
+        * Sets the DMS charge limit to the configured conservation limit. Requires "Scale battery level to charge limit" enabled in DMS Battery settings. Off by default, because it overwrites the DMS charge limit.
 
 In the future, changing the following settings is also planned:
 * charging mode (long_life, standard)
