@@ -11,9 +11,23 @@ PluginComponent {
 
     property bool isConservationModeActive: false
     property int refreshInterval: pluginData.refreshInterval || 5
+    property int conservationChargeLimit: pluginData.conservationChargeLimit ?? 80
     property string lenovoAcpiId: "/sys/bus/platform/devices/VPC2004:00"
     property string conservationModeAcpiNode: "/conservation_mode"
     property bool hardwareExists: false
+    property bool scaleToConservationLimit: pluginData.scaleToConservationLimit ?? false
+    property bool statusKnown: false
+
+    onScaleToConservationLimitChanged: {
+        if (scaleToConservationLimit)
+            syncChargeLimit();
+        else
+            restoreChargeLimit();
+    }
+    onConservationChargeLimitChanged: {
+        if (scaleToConservationLimit)
+            syncChargeLimit();
+    }
 
     // Control Center Widget Properties
     ccWidgetIcon: {
@@ -72,7 +86,7 @@ PluginComponent {
                         color: Theme.surfaceText
                     }
                     StyledText {
-                        text: root.hardwareExists ? "Battery charging limited to ~60%" : "Lenovo VPC2004 ACPI device not found"
+                        text: root.hardwareExists ? "Battery charging limited to ~60-80%" : "Lenovo VPC2004 ACPI device not found"
                         font.pixelSize: Theme.fontSizeSmall
                         color: Theme.surfaceVariantText
                         wrapMode: Text.WordWrap
@@ -127,7 +141,7 @@ PluginComponent {
                     color: Theme.surfaceVariantText
                 }
                 StyledText {
-                    text: root.isConservationModeActive ? "Limited (60%)" : "Normal (100%)"
+                    text: root.isConservationModeActive ? "Limited (60-80%)" : "Normal (100%)"
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Font.Medium
                     color: root.isConservationModeActive ? Theme.primary : Theme.surfaceText
@@ -197,6 +211,8 @@ PluginComponent {
                     statusCheck.running = false;
                     return;
                 }
+                root.statusKnown = true;
+                root.syncChargeLimit();
                 if (statusCheck.pendingTarget !== "" && value === statusCheck.pendingTarget) {
                     ToastService.showInfo(isConservationModeActive ? "Conservation mode enabled" : "Conservation mode disabled");
                     statusCheck.pendingTarget = "";
@@ -204,6 +220,20 @@ PluginComponent {
                 statusCheck.running = false;
             }
         }
+    }
+
+    function syncChargeLimit() {
+        if (!root.scaleToConservationLimit || !root.statusKnown)
+            return;
+        const limit = root.isConservationModeActive ? root.conservationChargeLimit : 100;
+        if (SettingsData.batteryChargeLimit !== limit)
+            SettingsData.set("batteryChargeLimit", limit);
+    }
+
+    // Called once when the option is turned off: undo our own value, leave any other user-chosen limit alone.
+    function restoreChargeLimit() {
+        if (SettingsData.batteryChargeLimit === root.conservationChargeLimit)
+            SettingsData.set("batteryChargeLimit", 100);
     }
 
     function toggleConservationMode() {
